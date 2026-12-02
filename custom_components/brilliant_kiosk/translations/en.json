@@ -293,7 +293,7 @@
       "message": "{tag} is a nightly build. Select the nightly channel (Release channel) of this panel first. Nightly builds are checked only against their own checksum file, which is a weaker guarantee than a stable release."
     },
     "release_not_pinned": {
-      "message": "{tag} is not in this integration's list of verified releases, so it will not be installed on a panel. Update the integration to a version that includes it."
+      "message": "{tag} is not in this integration's list of verified releases, so it will not be installed on a panel. Update Brilliant Kiosk in Settings → Updates to get a version that includes it; a repair notice offers this when an update is available."
     },
     "verification_failed": {
       "message": "The panel could not verify the kiosk bundle, so nothing was installed: {error} The download may be damaged; try again."
@@ -355,6 +355,72 @@
     "env_drift_unsafe": {
       "title": "Panel settings differ and some cannot be fixed from Home Assistant",
       "description": "The running settings of {host} (/etc/ha-kiosk/kiosk.env) and the saved copy (/var/lib/ha-kiosk/config/kiosk.env) differ in: {keys}. Of these, {unsafe} contain characters that are not allowed (quotes, backslash, $ or a backtick). Those files are read by shell scripts running as root, so Home Assistant never rewrites such a line, and this cannot be fixed from Home Assistant.\n\nFix it on the panel over SSH, in one of two ways. Edit the {unsafe} lines in /etc/ha-kiosk/kiosk.env to remove the characters; this issue then becomes fixable here and can write the values to both copies. Or run `ha-kiosk-setup reapply`, which rebuilds the running copy from the saved one and drops the running values."
+    },
+    "release_needs_integration_update": {
+      "title": "Brilliant Kiosk {tag} needs a newer version of this integration",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Update the Brilliant Kiosk integration",
+            "description": "Kiosk release {tag} needs a newer version of this integration. Installed: {installed}. Available: {latest}. Select Submit to install the update; Home Assistant must be restarted afterwards to finish."
+          }
+        },
+        "error": {
+          "install_failed": "The integration update could not be installed: {error}"
+        },
+        "abort": {
+          "no_update": "Brilliant Kiosk {tag} needs a newer version of this integration, which is not available yet. Check Settings → Updates later."
+        }
+      }
+    },
+    "ring_live_video": {
+      "title": "Ring cameras can show live video and fresh pictures on the panels",
+      "description": "Home Assistant's Ring integration only gives a camera picture from the last recorded event, often hours old, and no live video. The community add-on Ring-MQTT adds fresh pictures and live video that Brilliant panels can show. Select Fix to install and set it up; you are asked before anything is installed.",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Install Ring-MQTT for live Ring video",
+            "description": "This adds the community repository {repository}, installs and starts the add-on \"{addon}\" (MIT licensed, made by a third party, not by Brilliant or Home Assistant) and opens its video (RTSP) port {port} on this Home Assistant host, protected by the user name {user} and a generated password. It then asks for your Ring login and sets every Ring camera to take a new picture every 5 minutes and on motion or a ring.\n\nLive video and frequent pictures drain the battery of battery-powered Ring cameras while a panel shows them. If the add-on is already installed it is only started and signed in. Select Submit to agree."
+          },
+          "account": {
+            "title": "Sign in to Ring",
+            "description": "Enter the Ring account whose cameras the panels should show. The password goes only to the Ring-MQTT add-on on this host; this integration does not keep it. Ring may then send a 2-step code.",
+            "data": {
+              "email": "Email",
+              "password": "Password"
+            }
+          },
+          "code": {
+            "title": "Ring 2-step code",
+            "description": "Ring sent a code to confirm the sign-in of {email}. Enter it here.",
+            "data": {
+              "code": "Code"
+            }
+          },
+          "no_snapshots": {
+            "title": "Ring-MQTT is installed and signed in",
+            "description": "The Ring cameras have not shown up in Home Assistant yet; Ring-MQTT can take a few minutes to find them after its first sign-in. Their snapshot settings (a fresh still every 5 minutes and on motion or a ring) are applied automatically when they appear, for up to 15 minutes. Select Submit to finish."
+          }
+        },
+        "progress": {
+          "install": "Installing and starting Ring-MQTT. Downloading the add-on can take a few minutes.",
+          "snapshots": "Waiting for the Ring cameras to show up and setting their snapshot options."
+        },
+        "error": {
+          "ring_rejected": "Ring did not accept it: {error}",
+          "addon_unreachable": "The Ring-MQTT add-on could not be reached: {error}"
+        },
+        "abort": {
+          "no_supervisor": "This Home Assistant has no Supervisor, so it cannot install add-ons. Follow the manual instructions in the documentation.",
+          "supervisor_failed": "The Supervisor refused: {error}",
+          "addon_not_found": "The repository {error} was added but contains no Ring-MQTT add-on. Check the Supervisor logs.",
+          "addon_not_responding": "The add-on {error} was started but did not answer within a minute. Open its log under Settings, Add-ons, Ring-MQTT with Video Streaming, then try again."
+        }
+      }
+    },
+    "ring_live_video_manual": {
+      "title": "Ring cameras can show live video and fresh pictures on the panels",
+      "description": "Home Assistant's Ring integration only gives a camera picture from the last recorded event, often hours old, and no live video. The community project ring-mqtt adds fresh pictures and live video that Brilliant panels can show. This Home Assistant has no Supervisor, so it cannot install add-ons: run ring-mqtt yourself (for example in Docker) next to your MQTT broker. The link shows how. This issue goes away once ring-mqtt's camera entities exist, or when you ignore it."
     }
   },
   "services": {
@@ -451,6 +517,30 @@
         "tag": {
           "name": "Release",
           "description": "The GitHub release tag (v1.4.0, nightly-20261108) or the bundle version."
+        }
+      }
+    },
+    "install_ssh_guard": {
+      "name": "Install SSH guard",
+      "description": "Installs the optional SSH guard, which keeps the panel reachable over SSH across Brilliant firmware updates (they can otherwise reset the Root SSH Login state). Separate from the kiosk UI.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Panel",
+          "description": "The panel to protect."
+        },
+        "authorized_keys": {
+          "name": "Authorized keys",
+          "description": "Public key(s) to install for key-based root login, so access no longer depends on the per-device password. Leave empty to keep existing access and only maintain the enable state."
+        }
+      }
+    },
+    "remove_ssh_guard": {
+      "name": "Remove SSH guard",
+      "description": "Removes the SSH guard. SSH itself is left as-is (current keys and settings are kept).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Panel",
+          "description": "The panel to remove the guard from."
         }
       }
     }
