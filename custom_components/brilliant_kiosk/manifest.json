@@ -1,8 +1,8 @@
 {
   "domain": "brilliant_kiosk",
   "name": "Brilliant Kiosk",
-  "codeowners": ["@MikeI-Code"],
   "after_dependencies": ["hassio"],
+  "codeowners": ["@MikeI-Code"],
   "config_flow": true,
   "dependencies": ["mqtt"],
   "documentation": "https://github.com/MikeI-Code/ha-brilliant-kiosk",
@@ -13,5 +13,5 @@
   "mqtt": ["brilliant_kiosk/+/kiosk_state", "brilliant_kiosk/+/discovery"],
   "quality_scale": "platinum",
   "requirements": ["pybrilliantkiosk==0.1.8"],
-  "version": "0.5.1"
+  "version": "0.5.2"
 }
