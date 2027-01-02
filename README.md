@@ -155,6 +155,7 @@ with another URL, or a different one for each panel, set `LAYOUT_DASHBOARD` to i
 2. The kiosk on the panel is **not** removed: deleting the entry only stops Home Assistant managing
    it. To remove the kiosk too, run the **Uninstall** (`ha-kiosk-setup uninstall` or
    `scripts/uninstall.sh`, see the [manual, section 8](https://github.com/MikeI-Code/brilliant-ha-kiosk/blob/main/docs/MANUAL.md#8-maintenance)) before or after.
+   **Firmware updates** stay as they were set on the panel; uninstalling the kiosk asks about it.
 3. Marketplace or HACS installs: remove the integration there and restart Home Assistant. Manual
    installs: delete `custom_components/brilliant_kiosk/`.
 
@@ -423,7 +424,7 @@ The full list, on the device **"\<Room\> Brilliant kiosk"**:
 | Dim level | number (config), 0-15 | enabled | `DIM_LEVEL` in `kiosk.env`; writing it restarts the display service. |
 | Minimum level | number (config), 0-15 | enabled | `MIN_LEVEL` in `kiosk.env`; writing it restarts the display service. |
 | Check for updates | button (config) | enabled | Looks for new kiosk releases now (one check covers all panels) and has the Marketplace look for a new version of this integration. Installs nothing. |
-| Create default dashboard | button (config) | enabled | Creates the dashboard of the panels' screens, or fills it when it is empty. Unavailable while it has cards ([Creating the screens](#creating-the-screens)). |
+| Create default dashboard | button (config) | enabled | Creates the dashboard of the panels' screens, or fills it when it is empty. Unavailable while it has cards ([Creating the screens](#creating-the-screens)). One with cards on it is never changed. |
 | Restart kiosk | button | enabled | Restarts `ha-kiosk.service`. |
 | Reboot panel | button (config) | enabled | Reboots the panel. |
 | Restart voice | button | disabled | Restarts `ha-kiosk-voice.service`. |
@@ -458,6 +459,20 @@ another platform (never one of the panels' own update entities) that is called
 
 A changed SSH host key is not a repair issue but a re-authentication (Devices & services). The
 issues of a panel are removed with its entry.
+
+## Cameras: a doorbell's camera, and talking through UniFi Protect
+
+The integration answers two questions for the panels, for every user of Home Assistant who may see the camera:
+
+- **Which camera belongs to this doorbell?** The one on the same device. Of several streams, it is the largest that
+  every panel can play. UniFi's package camera is left out.
+- **Can the panel talk through it?** UniFi Protect has no two-way audio in Home Assistant, but it can play sound on a
+  camera's speaker. While somebody holds **Hold to talk**, the panel sends what they say to Home Assistant, and the
+  integration has the speaker play it at the same time. It needs the camera's speaker entity (`media_player`), and
+  the user of the panel's token must be allowed to control it. Nothing is stored.
+
+This needs version 0.5.14 of the integration, and a kiosk newer than v1.8.0 on the panel: for now, one from the nightly
+channel. See [Cameras](https://github.com/MikeI-Code/brilliant-ha-kiosk/blob/nightly/docs/MANUAL.md#3-using-the-panel) in the manual.
 
 ## Ring cameras: live video and fresh stills
 
